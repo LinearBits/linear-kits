@@ -1,0 +1,9 @@
+node_modules/
+dist/
+preview/
+*.tgz
+!dev-packs/*.tgz
+*.tsbuildinfo
+.DS_Store
+.local/
+.tmp/
