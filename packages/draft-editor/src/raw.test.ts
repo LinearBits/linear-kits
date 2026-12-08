@@ -59,6 +59,19 @@ describe('draft raw helpers', () => {
     expect(raw?.blocks[0]).toMatchObject({ key: 'b0', type: 'unstyled', inlineStyleRanges: [] });
   });
 
+  it('keeps each entity range with its own key when a malformed entry is dropped', () => {
+    const json = JSON.stringify({
+      blocks: [
+        { text: 'see docs', entityRanges: [null, { offset: 4, length: 4, key: 5 }] },
+        { text: 'go there', entityRanges: ['x', { offset: 3, length: 5, key: 7 }] },
+      ],
+    });
+    const raw = parseDraftRaw(json);
+    expect(raw?.blocks[0]?.entityRanges).toEqual([{ offset: 4, length: 4, key: 5 }]);
+    expect(raw?.blocks[1]?.entityRanges).toEqual([{ offset: 3, length: 5, key: 7 }]);
+    expect(draftRawPlainText(json)).toBe('see docs\ngo there');
+  });
+
   it('builds a document from plain lines and rewrites one block', () => {
     const built = draftRawFromPlainText('one\ntwo');
     expect(draftRawPlainText(built)).toBe('one\ntwo');

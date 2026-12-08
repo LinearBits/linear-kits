@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ContentState, EditorState, SelectionState } from 'draft-js';
 import * as toastBridge from './toast';
 import { LinkInput, makeImageButton } from './ToolbarButtons';
+import { toLinkUrl } from './internal/url';
 
 afterEach(() => {
   cleanup();
@@ -66,5 +67,13 @@ describe('draft image insert', () => {
     fireEvent.change(input);
     expect(toast).toHaveBeenCalledWith('That file is not an image.', 'bad');
     expect(addImage).not.toHaveBeenCalled();
+  });
+});
+
+describe('toLinkUrl', () => {
+  it('reads host:port as a host and a bare address as an email', () => {
+    expect(toLinkUrl('localhost:5173/notes')).toBe('https://localhost:5173/notes');
+    expect(toLinkUrl('user@example.com')).toBe('mailto:user@example.com');
+    expect(toLinkUrl('javascript:alert(1)')).toBeNull();
   });
 });

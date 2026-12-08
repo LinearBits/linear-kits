@@ -38,6 +38,8 @@ export function toggleChecklist(state: EditorState): EditorState {
   const keys = blockKeysInSelection(state);
   const removing = selectionIsChecklist(state);
   let content = state.getCurrentContent();
+  /** How far each changed block's text moved, so the caret stays on the same character. */
+  const shift = new Map<string, number>();
   for (const key of keys) {
     const block = content.getBlockForKey(key);
     const text = block.getText();
@@ -49,16 +51,26 @@ export function toggleChecklist(state: EditorState): EditorState {
         focusOffset: match[0].length,
       }) as SelectionState;
       content = Modifier.removeRange(content, range, 'backward');
+      shift.set(key, -match[0].length);
     } else {
       if (PREFIX_RE.test(text)) continue;
       const start = SelectionState.createEmpty(key);
       content = Modifier.insertText(content, start, CHECK_PREFIX);
       if (block.getType() !== 'unstyled')
         content = Modifier.setBlockType(content, start, 'unstyled');
+      shift.set(key, CHECK_PREFIX.length);
     }
   }
   const next = EditorState.push(state, content, removing ? 'remove-range' : 'insert-characters');
-  return EditorState.forceSelection(next, selection.merge({ hasFocus: true }) as SelectionState);
+  const moved = (key: string, offset: number) => Math.max(0, offset + (shift.get(key) ?? 0));
+  return EditorState.forceSelection(
+    next,
+    selection.merge({
+      anchorOffset: moved(selection.getAnchorKey(), selection.getAnchorOffset()),
+      focusOffset: moved(selection.getFocusKey(), selection.getFocusOffset()),
+      hasFocus: true,
+    }) as SelectionState,
+  );
 }
 
 /**

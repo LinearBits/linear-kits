@@ -116,9 +116,12 @@ export function alignRecallLines(
     draftIdx += addedCount;
   }
 
+  // Blank whatever the whitespace mode, as matchScore and strictRecall judge it:
+  // with whitespace significant, an indented empty line was a line to recall
+  // that progress could never complete.
   const blankRef = new Set<number>();
-  refNorm.forEach((line, index) => {
-    if (line === '') blankRef.add(index + 1);
+  refLines.forEach((line, index) => {
+    if (normLine(line) === '') blankRef.add(index + 1);
   });
   let contentMatched = 0;
   for (const r of matchedRef) if (!blankRef.has(r)) contentMatched += 1;

@@ -26,6 +26,15 @@ describe('checklist commands', () => {
     expect(text(toggleChecklist(on))).toBe('buy milk');
   });
 
+  it('keeps the caret on the same character when the marker is added or stripped', () => {
+    const caret = (state: EditorState) => state.getSelection().getFocusOffset();
+    const on = toggleChecklist(stateFor('buy milk'));
+    expect(caret(on)).toBe('- [ ] buy milk'.length);
+    const off = toggleChecklist(on);
+    expect(caret(off)).toBe('buy milk'.length);
+    expect(caret(toggleChecklist(stateFor('- [ ] buy milk', 3)))).toBe(0);
+  });
+
   it('continues a checklist on Enter and leaves it from an empty line', () => {
     const next = continueChecklistOnReturn(stateFor('- [x] done'));
     expect(next && text(next)).toBe('- [x] done\n- [ ] ');

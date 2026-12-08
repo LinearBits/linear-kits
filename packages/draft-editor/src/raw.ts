@@ -45,15 +45,6 @@ function block(value: unknown, index: number): DraftRawBlock | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Record<string, unknown>;
   const text = typeof raw.text === 'string' ? raw.text : '';
-  const ranges = (list: unknown) =>
-    Array.isArray(list)
-      ? list
-          .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
-          .map((item) => ({
-            offset: Math.max(0, Math.floor(finite(item.offset))),
-            length: Math.max(0, Math.floor(finite(item.length))),
-          }))
-      : [];
   return {
     key: typeof raw.key === 'string' && raw.key ? raw.key : `b${index}`,
     type: typeof raw.type === 'string' && raw.type ? raw.type : 'unstyled',
@@ -69,14 +60,16 @@ function block(value: unknown, index: number): DraftRawBlock | null {
           }))
           .filter((item) => item.style && item.length > 0)
       : [],
+    // Each range reads its key from its own entry: indexing the unfiltered list
+    // after dropping a malformed entry threw on a null, or took a neighbour's key.
     entityRanges: Array.isArray(raw.entityRanges)
-      ? ranges(raw.entityRanges).map((range, rangeIndex) => {
-          const source = (raw.entityRanges as Record<string, unknown>[])[rangeIndex]!;
-          return {
-            ...range,
-            key: typeof source.key === 'number' || typeof source.key === 'string' ? source.key : 0,
-          };
-        })
+      ? raw.entityRanges
+          .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+          .map((item) => ({
+            offset: Math.max(0, Math.floor(finite(item.offset))),
+            length: Math.max(0, Math.floor(finite(item.length))),
+            key: typeof item.key === 'number' || typeof item.key === 'string' ? item.key : 0,
+          }))
       : [],
     data:
       raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data)

@@ -95,6 +95,17 @@ describe('interior blank lines in the reference', () => {
     expect(alignment.contentTotal).toBe(5);
     expect(alignment.nextRefLine).toBeNull();
   });
+
+  it('treats an indented empty line as blank when whitespace is significant', () => {
+    const ref = REF.replace('\n\n', '\n    \n');
+    const draft = REF.split('\n')
+      .filter((line) => line !== '')
+      .join('\n');
+    const alignment = alignRecallLines(ref, draft, false);
+    expect(alignment.contentTotal).toBe(5);
+    expect(alignment.contentMatched).toBe(5);
+    expect(alignment.nextRefLine).toBeNull();
+  });
 });
 
 describe('nextRefLineText', () => {

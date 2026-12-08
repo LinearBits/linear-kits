@@ -573,6 +573,31 @@ function braceDelta(line: string): number {
  * If the header never opens a brace, the single header line is the unit.
  */
 function takeBraceBlock(lines: string[], start: number): { unit: string; next: number } {
+  const header = lines[start]!;
+  if (!header.includes('{')) {
+    const end = header.trimEnd();
+    // `if (!root) return 0;` is complete on its own line; pulling on until a
+    // `{` swallowed the rest of the function into the guard's unit. Open parens
+    // mean a wrapped header (`for (let i = 0;`), which still runs to its brace.
+    const openParens = (header.match(/\(/g)?.length ?? 0) - (header.match(/\)/g)?.length ?? 0);
+    if (end.endsWith(';') && openParens === 0) {
+      return { unit: trimTrailing(header), next: start + 1 };
+    }
+    // A Python-style `if x:` block is its header and the lines indented under it.
+    if (end.endsWith(':')) {
+      const indent = header.length - header.trimStart().length;
+      let i = start + 1;
+      let next = start + 1;
+      while (i < lines.length) {
+        const line = lines[i]!;
+        i++;
+        if (line.trim().length === 0) continue;
+        if (line.length - line.trimStart().length <= indent) break;
+        next = i;
+      }
+      return { unit: trimTrailing(lines.slice(start, next).join('\n')), next };
+    }
+  }
   const buf: string[] = [];
   let depth = 0;
   let seenOpen = false;
